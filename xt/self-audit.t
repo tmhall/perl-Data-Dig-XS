@@ -7,7 +7,7 @@ use Test::More;
 if ( my $skip_reason = skip_reason_for_code_audit() ) {
     plan skip_all => $skip_reason;
 } else {
-    plan tests => 4;
+    plan tests => 5;
 }
 
 code_audit_ok(
@@ -46,6 +46,14 @@ code_audit_ok(
     pattern      => qr/ \b Data::Dig::XS:: _ \w /x,
     )
     or diag 'Test behavior through what a user calls and sees, not through private subs.';
+
+code_audit_ok(
+    name         => 'test helpers in t/lib are under Local::',
+    paths        => 't/lib',
+    include_exts => ['pm'],
+    pattern      => qr/^ \s* package \s+ (?! Local:: ) \w/x,
+    )
+    or diag 'Local:: is never on CPAN, so a helper there cannot hide a CPAN module.';
 
 # CI sets AUTHOR_TESTING, so a missing Test::CodeAudit fails there
 sub skip_reason_for_code_audit {

@@ -1,5 +1,10 @@
 Revision history for Data-Dig-XS
 
+0.003  2026-12-27
+    [Added]
+    - dig and dig_m take ordinary steps in C, and hand the rest of a walk over
+      to Data::Dig (#2)
+
 0.002  2026-12-27
     [Internal]
     - CI tests every stable Perl from 5.8 to the latest on each push (#6)

@@ -3,7 +3,8 @@
 The walk of [Data::Dig](https://github.com/tmhall/perl-Data-Dig) in XS, an
 optional speed-up. Data::Dig is pure Perl, and doesn't need this module.
 
-Not written yet: the design is in
+Data::Dig uses it when it is installed: there is nothing in it to call. The
+design is in
 [tmhall/perl-Data-Dig#76](https://github.com/tmhall/perl-Data-Dig/issues/76).
 
 # INSTALLATION
