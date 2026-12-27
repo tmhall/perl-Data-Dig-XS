@@ -21,7 +21,7 @@ sub itself {
     return $self;
 }
 
-sub class {
+sub class_name {
     my ($self) = @_;
 
     return ref $self;

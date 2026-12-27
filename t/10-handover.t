@@ -72,7 +72,7 @@ subtest 'the walk is handed over from the first step that is not ordinary' => su
         },
         {   why                  => 'a class name',
             function_name        => 'dig',
-            args                 => [ $order, 'class', 'new' ],
+            args                 => [ $order, 'class_name', 'new' ],
             expected_handed_over => [ 'dig',  2, 'Local::Order', 'new' ],
         },
         {   why                  => 'a key outside ASCII',
