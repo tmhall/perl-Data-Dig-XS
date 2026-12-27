@@ -21,11 +21,10 @@ shipped in an earlier release: more work on one that has goes in a new issue.
 `xt` needs Test::CodeAudit and CPAN::Changes. The lint versions are pinned:
 install them with
 `cpanm Perl::Tidy@$(tools/tidy-check --version) $(tools/critic-check --pins)`.
-CI tests Perl 5.8 and the latest on each push, and the Perls in between once
-the merge-when-green label is on. `xt` runs on the latest only, with
-`AUTHOR_TESTING=1`, which makes a missing module fail rather than skip. A test
-run that passes but writes to stderr fails CI. CI also runs `make distcheck`
-and `make disttest`.
+CI tests every stable Perl from 5.8 to the latest on each push. `xt` runs on
+the latest only, with `AUTHOR_TESTING=1`, which makes a missing module fail
+rather than skip. A test run that passes but writes to stderr fails CI. CI
+also runs `make distcheck` and `make disttest`.
 
 ## Don't edit by hand
 
