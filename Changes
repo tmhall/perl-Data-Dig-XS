@@ -1,0 +1,6 @@
+Revision history for Data-Dig-XS
+
+0.001  2026-12-27
+    [Internal]
+    - Set up the distribution, the XS build, the issue workflow, lint and CI
+      (#1)
