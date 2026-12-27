@@ -1,0 +1,108 @@
+name: issue-reference
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  issue-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Event values are passed through env, never interpolated into the script
+      - name: Check the branch, commits and issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [[ ! $BRANCH =~ ^issue-([0-9]+)-[a-z0-9][a-z0-9.-]*$ ]]; then
+              echo "::error::branch '$BRANCH' is not an issue branch; name it issue-<number>-<short-name>, with only lowercase letters, digits, hyphens and periods in the short name, such as issue-48-github-enforcement"
+              exit 1
+          fi
+          issue=${BASH_REMATCH[1]}
+          status=0
+          # The issue exists, is open, and is not a pull request; a closed
+          # issue is most often a mistyped number; for follow-up work, reopen it,
+          # or open a new issue if its code has been released
+          if ! info=$(gh api "repos/$GITHUB_REPOSITORY/issues/$issue" \
+                  --jq '[.state, (.pull_request != null)] | @tsv' 2>/dev/null); then
+              echo "::error::issue #$issue from branch $BRANCH does not exist"
+              exit 1
+          fi
+          IFS=$'\t' read -r state is_pr <<<"$info"
+          if [ "$is_pr" = true ]; then
+              echo "::error::#$issue from branch $BRANCH is a pull request, not an issue"
+              status=1
+          elif [ "$state" != open ]; then
+              echo "::error::issue #$issue from branch $BRANCH is $state; for follow-up work, reopen it, or open a new issue that links to it if its code has been released"
+              status=1
+          fi
+          # The sub-issues of the issue, at any depth: work split into
+          # sub-issues is merged into the issue's branch, bringing their commits.
+          # One in another repository is skipped: its commits merge there
+          sub_issues=()
+          to_visit=("$issue")
+          while [ ${#to_visit[@]} -gt 0 ]; do
+              parent=${to_visit[0]}
+              to_visit=("${to_visit[@]:1}")
+              if ! children=$(gh api "repos/$GITHUB_REPOSITORY/issues/$parent/sub_issues" \
+                      --paginate --jq '.[] | select(.repository_url | endswith("/repos/" + env.GITHUB_REPOSITORY)) | .number'); then
+                  echo "::error::could not list the sub-issues of #$parent"
+                  exit 1
+              fi
+              for child in $children; do
+                  if [[ " $issue ${sub_issues[*]} " != *" $child "* ]]; then
+                      sub_issues+=("$child")
+                      to_visit+=("$child")
+                  fi
+              done
+          done
+          allowed=" $issue ${sub_issues[*]} "
+          expected="'Issue #$issue '"
+          if [ ${#sub_issues[@]} -gt 0 ]; then
+              sub_issue_list=$(printf ', #%s' "${sub_issues[@]}")
+              expected+=", or 'Issue #<n> ' for a sub-issue (${sub_issue_list:2})"
+          fi
+          # Every commit in the pull request, except merges, names the issue
+          # or one of its sub-issues; fixup!, squash! and amend! prefixes are
+          # allowed as in the hook
+          while IFS= read -r line; do
+              sha=${line%% *}
+              subject=${line#* }
+              s=$subject
+              while [[ $s =~ ^(fixup|squash|amend)!\ (.*)$ ]]; do
+                  s=${BASH_REMATCH[2]}
+              done
+              if [[ ! $s =~ ^Issue\ \#([0-9]+)\ [^[:space:]] ]] \
+                      || [[ $allowed != *" ${BASH_REMATCH[1]} "* ]]; then
+                  echo "::error::commit ${sha:0:7} must start with $expected: $subject"
+                  status=1
+              fi
+          done < <(git log --no-merges --format='%H %s' "$BASE_SHA..$HEAD_SHA")
+          # Not required, but lets GitHub close the issue on merge
+          if ! grep -Eiq "\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#$issue\b" <<<"$PR_BODY"; then
+              echo "::warning::the description has no 'Closes #$issue', so the issue stays open after merge"
+          fi
+          exit $status
+
+      # An issue ships code in one release only, so new code for one that has
+      # shipped needs a new issue. Runs even when the step above fails, so both
+      # are reported at once. Without a v* tag, it does nothing
+      - name: Check that no issue has already shipped
+        if: ${{ !cancelled() }}
+        env:
+          BRANCH: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: tools/release-issues.pl check "$BRANCH" "$BASE_SHA" "$HEAD_SHA"

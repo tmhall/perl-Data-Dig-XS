@@ -1,0 +1,14 @@
+Changes
+CONTRIBUTING.md
+lib/Data/Dig/XS.pm
+LICENSE
+Makefile.PL
+MANIFEST
+MANIFEST.SKIP
+ppport.h
+README.md
+SECURITY.md
+t/00-load.t
+XS.xs
+xt/changes.t
+xt/self-audit.t
