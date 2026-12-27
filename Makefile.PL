@@ -36,7 +36,7 @@ WriteMakefile(
         'XSLoader' => 0,
     },
     TEST_REQUIRES => {
-        'Test::More' => 0,
+        'Test::More' => '0.96',    # subtest
     },
 
     META_MERGE => {

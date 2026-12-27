@@ -3,11 +3,17 @@ package Data::Dig::XS;
 use strict;
 use warnings;
 
-our $VERSION = '0.002';
+our $VERSION = '0.003';
 
 use XSLoader ();
 
 XSLoader::load( 'Data::Dig::XS', $VERSION );
+
+# Of the call to Data::Dig::_dig_generic in XS.xs. Data::Dig uses this module
+# only if its own number is the same
+sub handover_version {
+    return 1;
+}
 
 1;
 
@@ -17,14 +23,39 @@ __END__
 
 Data::Dig::XS - the walk of Data::Dig in XS, an optional speed-up
 
+=head1 SYNOPSIS
+
+    # Data::Dig uses Data::Dig::XS when it is installed
+    use Data::Dig qw(dig);
+
+    my $city = dig( $order, qw(customer address city) );
+
+    # XS, or PP if it uses its own functions
+    print Data::Dig->backend;
+
 =head1 DESCRIPTION
 
-Not written yet.  The design is at
-L<https://github.com/tmhall/perl-Data-Dig/issues/76>.
+Data::Dig::XS makes C<dig> and C<dig_m>, the functions of L<Data::Dig>, faster.
+Install it, and load Data::Dig as before: there is nothing in this module to
+call.
+
+It takes the common steps in C: a method found on an object, a key of a plain
+hash and an index of a plain array. Data::Dig takes the rest, such as an
+C<AUTOLOAD> method, a class name, a tied hash or an object that overloads
+C<@{}>, and throws the errors, so those walks are no faster.
+
+=head1 CAVEATS
+
+L<Data::Dig/FASTER WALKS WITH DATA::DIG::XS> lists what a method that a step
+calls can see or do differently with this module.
+
+A method that calls C<dig> or C<dig_m>, whose method calls it again, and so on,
+uses the C stack, as Perl's C<sort> and the functions of L<List::Util> do. With
+a stack of 8 MB, Perl crashes at about 8,000 such calls deep.
 
 =head1 SEE ALSO
 
-L<Data::Dig> has the functions and their documentation.  It is pure Perl, and
+L<Data::Dig> has the functions and their documentation. It is pure Perl, and
 doesn't need this module.
 
 =head1 SUPPORT

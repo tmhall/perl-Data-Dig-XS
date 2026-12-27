@@ -9,6 +9,13 @@ ppport.h
 README.md
 SECURITY.md
 t/00-load.t
+t/10-handover.t
+t/15-without-data-dig.t
+t/20-walk.t
+t/lib/Local/Item.pm
+t/lib/Local/Order.pm
+t/lib/Local/TiedUndef.pm
 XS.xs
 xt/changes.t
+xt/memory.t
 xt/self-audit.t
