@@ -53,11 +53,6 @@ The XS version leaves the less common kinds of steps, such as an C<AUTOLOAD>
 method, to Data::Dig; see L</DESCRIPTION>. When a walk reaches one, Data::Dig
 takes over the rest of the walk, and C<caller> gives C<Data::Dig> from there on.
 
-A recursive method that calls itself through C<dig> or C<dig_m>, such as a
-C<root> method that returns C<dig( $self, qw(parent root) ) || $self>, crashes
-Perl at about 8,000 levels deep, with a stack of 8 MB. With the pure-Perl version
-in Data::Dig, it works at 100,000.
-
 =head1 SEE ALSO
 
 L<Data::Dig> has the functions and their documentation. It is pure Perl, and
