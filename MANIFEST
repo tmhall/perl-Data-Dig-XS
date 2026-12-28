@@ -22,6 +22,7 @@ t/lib/Local/RandomWalk/OverloadsArray.pm
 t/lib/Local/RandomWalk/TiedScalar.pm
 t/lib/Local/TiedUndef.pm
 XS.xs
+xt/benchmark.t
 xt/changes.t
 xt/memory.t
 xt/random-walks.t
