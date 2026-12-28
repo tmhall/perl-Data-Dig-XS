@@ -53,6 +53,22 @@ The XS version leaves the less common kinds of steps, such as an C<AUTOLOAD>
 method, to Data::Dig; see L</DESCRIPTION>. When a walk reaches one, Data::Dig
 takes over the rest of the walk, and C<caller> gives C<Data::Dig> from there on.
 
+=head1 TRIVIA
+
+Nobody needs to know any of this, but it was tested anyway.
+
+=over 4
+
+=item * A method that calls itself through C<dig> crashes Perl at a recursion
+depth of about 8,000, with a stack of 8 MB. The pure-Perl version was still
+going at 100,000. Perl starts warning about deep recursion at 100.
+
+=item * A method can use C<last LABEL> to leave a loop in the code that called
+C<dig>. The pure-Perl version lets it, with a handful of "Exiting" warnings. The
+XS version dies with C<Label not found>, which is more than fair.
+
+=back
+
 =head1 SEE ALSO
 
 L<Data::Dig> has the functions and their documentation. It is pure Perl, and
