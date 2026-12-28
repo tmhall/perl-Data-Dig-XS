@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#
+# Runs prove with the arguments given, and fails if the tests fail, or if they
+# pass but write to stderr. A failure shows its diagnostics.
+
+# Outside the checkout, where make distcheck would list it
+stderr_file=$(mktemp) || exit 1
+trap 'rm -f "$stderr_file"' EXIT
+
+# Found by perl, as on Windows bash can't run prove.bat
+status=0
+perl -S prove "$@" 2> "$stderr_file" || status=$?
+cat "$stderr_file" >&2
+
+if [ "$status" -eq 0 ] && [ -s "$stderr_file" ]; then
+    echo "::error::the tests passed but wrote to stderr"
+    status=1
+fi
+
+exit "$status"
