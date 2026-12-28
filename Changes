@@ -1,5 +1,9 @@
 Revision history for Data-Dig-XS
 
+0.006  2026-12-28
+    [Internal]
+    - CI runs Data::Dig's 60-backend.t on Windows too (#12)
+
 0.005  2026-12-28
     [Fixed]
     - dig and dig_m index by the number, not the string, of a dualvar copied
