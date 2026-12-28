@@ -10,7 +10,7 @@ tmhall/perl-Data-Dig#76, and the walk is #2.
 ```
 perl Makefile.PL && make
 prove -br t
-prove -b -I../perl-Data-Dig/lib -r xt
+prove -br xt
 tools/tidy-check
 tools/critic-check
 ```
@@ -18,13 +18,12 @@ tools/critic-check
 CI runs all of these, and also checks that the branch and each commit name an
 issue (`issue-<n>-<name>`, `Issue #<n> ...`), and that no such issue has
 shipped in an earlier release: more work on one that has goes in a new issue.
-`xt` needs Test::CodeAudit, CPAN::Changes and Data::Dig 0.030 or later, from
-CPAN or from `lib` in a clone of `tmhall/perl-Data-Dig`, as above. The lint
-versions are pinned: install them with
+`xt` needs Data::Dig, which `cpanm --installdeps .` installs, Test::CodeAudit
+and CPAN::Changes. The lint versions are pinned: install them with
 `cpanm Perl::Tidy@$(tools/tidy-check --version) $(tools/critic-check --pins)`.
 CI tests every stable Perl from 5.8 to the latest on each push, a threaded one,
 old and new, and the latest Strawberry Perl on Windows. Each also runs
-Data::Dig's own `t` on this build, from the commit pinned in
+Data::Dig's own `t` on this build, at the version pinned in
 `.github/workflows/tests.yml`, and fails on a compiler warning about `XS.xs`.
 `xt` runs on the latest on Linux only, with `AUTHOR_TESTING=1`, which makes a
 missing module fail rather than skip. A test run that passes but writes to
@@ -52,15 +51,13 @@ stderr fails CI. CI also runs `make distcheck` and `make disttest`.
   `tests => N` plan (no `done_testing`) in every test file, and fails a test
   that calls a `Data::Dig::XS::_` sub.
 - **`xt/random-walks.t`** compares random walks with and without this module. A
-  failure prints its seed: `prove -b -I../perl-Data-Dig/lib xt/random-walks.t ::
-  SEED` takes the same walks again, on the same Perl. After a change to `XS.xs`,
-  run it on an old Perl too. The walks are made in `t/lib/Local/RandomWalk.pm`,
+  failure prints its seed: `prove -b xt/random-walks.t :: SEED` takes the same
+  walks again, on the same Perl. After a change to `XS.xs`, run it on an old Perl
+  too. The walks are made in `t/lib/Local/RandomWalk.pm`,
   which says what may differ.
 - **`Changes`**: each pull request adds lines under the one `Not Released`
   entry, whose version is `$VERSION`, under a category heading. The first
-  pull request after a release bumps `$VERSION` and opens that entry. Before
-  the first `v*` tag, each pull request instead bumps `$VERSION` by 0.001 and
-  adds an entry dated the day it merges, in UTC. `xt/changes.t` checks the
-  version and the headings.
+  pull request after a release bumps `$VERSION` and opens that entry.
+  `xt/changes.t` checks the version and the headings.
 - **`MANIFEST` is kept by hand.** A new file goes in `MANIFEST` or
   `MANIFEST.SKIP`, or the `distcheck` step fails.

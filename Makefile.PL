@@ -33,7 +33,8 @@ WriteMakefile(
     MIN_PERL_VERSION => '5.008001',
 
     PREREQ_PM => {
-        'XSLoader' => 0,
+        'Data::Dig' => '0.030',    # the first that uses this module
+        'XSLoader'  => 0,
     },
     TEST_REQUIRES => {
         'Test::More' => '0.96',    # subtest

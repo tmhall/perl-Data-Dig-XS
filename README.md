@@ -1,16 +1,23 @@
 # Data::Dig::XS
 
-The walk of [Data::Dig](https://github.com/tmhall/perl-Data-Dig) in XS, an
-optional speed-up. Data::Dig is pure Perl, and doesn't need this module.
+Makes `dig` and `dig_m`, the functions of
+[Data::Dig](https://metacpan.org/pod/Data::Dig), several times faster, with
+their common steps in XS.
 
-Data::Dig uses it when it is installed: there is nothing in it to call. The
-design is in
-[tmhall/perl-Data-Dig#76](https://github.com/tmhall/perl-Data-Dig/issues/76).
+Install it, and load Data::Dig as before: Data::Dig loads this module, and
+there is nothing in it to call. See the POD in `lib/Data/Dig/XS.pm` for the few
+ways it differs from the pure-Perl version in Data::Dig.
 
 # INSTALLATION
 
-Data::Dig::XS needs Perl 5.8.1 or later and a C compiler. From a checkout:
+Data::Dig::XS needs Perl 5.8.1 or later, Data::Dig 0.030 or later and a C
+compiler. From CPAN:
 
+    cpanm Data::Dig::XS
+
+From a checkout:
+
+    cpanm --installdeps .
     perl Makefile.PL
     make
     make test

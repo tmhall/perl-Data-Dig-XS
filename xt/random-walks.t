@@ -11,18 +11,12 @@ use warnings;
 #
 #     prove -b xt/random-walks.t :: SEED
 
-use Test::More;
+use Test::More tests => 3;
 
 use FindBin ();
 
 my $walk_count = 10_000;
 my $most_shown = 3;
-
-if ( my $skip_reason = skip_reason_for_data_dig() ) {
-    plan skip_all => $skip_reason;
-} else {
-    plan tests => 3;
-}
 
 my ($seed) = @ARGV;
 if ( !defined $seed ) {
@@ -80,16 +74,4 @@ sub lines_from_walks {
         join( "\n", @lines > 2 ? @lines[ -2, -1 ] : @lines ), "\n$to_repeat";
 
     return @lines;
-}
-
-# Data::Dig isn't a prerequisite. CI sets AUTHOR_TESTING, so there it has to be
-# found
-sub skip_reason_for_data_dig {
-    my $loaded = eval { require Data::Dig; Data::Dig->VERSION('0.030'); 1 };
-    die "Data::Dig 0.030 is not in \@INC, and AUTHOR_TESTING is set: $@"
-        if !$loaded && $ENV{AUTHOR_TESTING};
-
-    my $skip_reason = $loaded ? '' : 'Data::Dig 0.030 is not in @INC; try prove -I../perl-Data-Dig/lib';
-
-    return $skip_reason;
 }
