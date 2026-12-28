@@ -3,7 +3,7 @@ package Data::Dig::XS;
 use strict;
 use warnings;
 
-our $VERSION = '0.007';
+our $VERSION = '0.008';
 
 use XSLoader ();
 
@@ -46,12 +46,28 @@ C<@{}>, and throws the errors, so those walks are no faster.
 
 =head1 CAVEATS
 
-L<Data::Dig/FASTER WALKS WITH DATA::DIG::XS> lists what a method that a step
-calls can see or do differently with this module.
+In a method that a step calls, C<caller> gives the package that called C<dig> or
+C<dig_m>. With the pure-Perl version in Data::Dig, it gives C<Data::Dig>.
 
-A method that calls C<dig> or C<dig_m>, whose method calls it again, and so on,
-uses the C stack, as Perl's C<sort> and the functions of L<List::Util> do. With
-a stack of 8 MB, Perl crashes at about 8,000 such calls deep.
+The XS version leaves the less common kinds of steps, such as an C<AUTOLOAD>
+method, to Data::Dig; see L</DESCRIPTION>. When a walk reaches one, Data::Dig
+takes over the rest of the walk, and C<caller> gives C<Data::Dig> from there on.
+
+=head1 TRIVIA
+
+Nobody needs to know any of this, but it was tested anyway.
+
+=over 4
+
+=item * A method that calls itself through C<dig> crashes Perl at a recursion
+depth of about 8,000, with a stack of 8 MB. The pure-Perl version was still
+going at 100,000. Perl starts warning about deep recursion at 100.
+
+=item * A method can improperly use C<last LABEL> to leave a loop in the code
+that called C<dig>. The pure-Perl version lets it, with a handful of "Exiting"
+warnings. The XS version dies with C<Label not found>, which is more than fair.
+
+=back
 
 =head1 SEE ALSO
 
