@@ -14,8 +14,15 @@ t/15-without-data-dig.t
 t/20-walk.t
 t/lib/Local/Item.pm
 t/lib/Local/Order.pm
+t/lib/Local/RandomWalk.pm
+t/lib/Local/RandomWalk/Autoloaded.pm
+t/lib/Local/RandomWalk/List.pm
+t/lib/Local/RandomWalk/Node.pm
+t/lib/Local/RandomWalk/OverloadsArray.pm
+t/lib/Local/RandomWalk/TiedScalar.pm
 t/lib/Local/TiedUndef.pm
 XS.xs
 xt/changes.t
 xt/memory.t
+xt/random-walks.t
 xt/self-audit.t
