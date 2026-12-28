@@ -5,15 +5,17 @@ use warnings;
 # ordinary one, the rest of the walk goes to Data::Dig::_dig_generic. A stand-in
 # for it, below, reports what it is given, so this needs no Data::Dig
 
-use Test::More tests => 7;
+use Test::More tests => 8;
 
 use Carp    ();
 use FindBin ();
+use Scalar::Util qw(dualvar);
 
 use Data::Dig::XS;
 
 use lib "$FindBin::Bin/lib";
 use Local::Order;
+use Local::RandomWalk::TiedScalar;
 use Local::TiedUndef;
 
 # What the stand-in was last given, and in which context
@@ -161,6 +163,40 @@ subtest 'an undef or reference step is handed over from step 1, before any step 
 
         is_deeply( [ @handed_over[ 0, 1 ] ], [ 'dig', 1 ], "$why is handed over from step 1" );
         is( $counter->times_counted, 0, "$why: the step before it was not taken" );
+    }
+};
+
+subtest 'an index that is a dualvar copied from a tied variable' => sub {
+
+    # Before 5.18, only private flags say that the copy has a number
+    my $is_before_5_18 = $] < 5.018;
+
+    # Perl indexes by the number, which gives 'zero'; the string gives 'one'
+    my @cases = (
+        {   why               => 'an integer',
+            dualvar           => dualvar( 0, '1' ),
+            expected_returned => $is_before_5_18 ? ['one'] : ['zero'],
+        },
+        {   why               => 'not an integer',
+            dualvar           => dualvar( 0.5, '1' ),
+            expected_returned => $is_before_5_18 ? ['one'] : [qw(some results)],
+        },
+    );
+
+    plan tests => 2 * @cases;
+
+    for my $case (@cases) {
+        my $why               = $case->{why};
+        my $expected_returned = $case->{expected_returned};
+
+        tie my $tied, 'Local::RandomWalk::TiedScalar', $case->{dualvar};    ## no critic (ProhibitTies) what the case is about
+        my $step = $tied;
+
+        for my $function_name (qw(dig dig_m)) {
+            my @returned = $function_named{$function_name}->( [ 'zero', 'one' ], $step );
+
+            is_deeply( \@returned, $expected_returned, "$function_name: $why" );
+        }
     }
 };
 
