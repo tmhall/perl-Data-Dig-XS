@@ -1,5 +1,9 @@
 Revision history for Data-Dig-XS
 
+0.007  2026-12-28
+    [Internal]
+    - xt times dig and dig_m against the guarded chain (#4)
+
 0.006  2026-12-28
     [Internal]
     - CI runs Data::Dig's 60-backend.t on Windows too (#12)
