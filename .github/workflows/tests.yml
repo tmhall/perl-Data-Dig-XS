@@ -137,10 +137,13 @@ jobs:
 
       # Data::Dig dies as it loads if it is told to use the XS walk and can't.
       # The first command shows which was loaded, and from where.  Absolute
-      # paths, as the tests run in Data::Dig's directory
+      # paths, as the tests run in Data::Dig's directory.  On Windows, leaves out
+      # 60-backend.t, which sets a variable to '', and Windows then unsets it.
+      # It tests how Data::Dig chooses a walk, with a stand-in for this module
       - name: Run Data::Dig's tests with the XS walk
         env:
           PERL_DATA_DIG_BACKEND: XS
+          GLOBIGNORE: ${{ matrix.platform == 'windows' && 't/60-backend.t' || '' }}
         run: |
           xs=$(perl -MCwd -e 'print getcwd')
           cd "$DATA_DIG"
@@ -150,7 +153,7 @@ jobs:
               print "Data::Dig $Data::Dig::VERSION uses $backend: Data::Dig::XS $Data::Dig::XS::VERSION from $INC{q{Data/Dig/XS.pm}}\n";
               die "The backend is $backend, not XS\n" if $backend ne "XS";
           '
-          "$xs/tools/quiet-prove" "-I$xs/blib/lib" "-I$xs/blib/arch" -Ilib -r t
+          "$xs/tools/quiet-prove" "-I$xs/blib/lib" "-I$xs/blib/arch" -Ilib t/*.t
 
       # AUTHOR_TESTING makes a missing Test::CodeAudit, CPAN::Changes or
       # Data::Dig fail rather than skip
