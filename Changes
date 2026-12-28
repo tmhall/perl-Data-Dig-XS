@@ -1,5 +1,10 @@
 Revision history for Data-Dig-XS
 
+0.004  2026-12-28
+    [Internal]
+    - CI runs Data::Dig's tests with the XS walk, on threaded Perls and Windows
+      too, and xt compares random walks with and without it (#3)
+
 0.003  2026-12-27
     [Added]
     - dig and dig_m take ordinary steps in C, and hand the rest of a walk over
