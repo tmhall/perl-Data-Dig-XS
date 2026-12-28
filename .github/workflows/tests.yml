@@ -143,7 +143,7 @@ jobs:
       - name: Run Data::Dig's tests with the XS walk
         env:
           PERL_DATA_DIG_BACKEND: XS
-          GLOBIGNORE: ${{ matrix.platform == 'windows' && 't/60-backend.t' || '' }}
+          LEFT_OUT: ${{ matrix.platform == 'windows' && 't/60-backend.t' || '' }}
         run: |
           xs=$(perl -MCwd -e 'print getcwd')
           cd "$DATA_DIG"
@@ -153,6 +153,7 @@ jobs:
               print "Data::Dig $Data::Dig::VERSION uses $backend: Data::Dig::XS $Data::Dig::XS::VERSION from $INC{q{Data/Dig/XS.pm}}\n";
               die "The backend is $backend, not XS\n" if $backend ne "XS";
           '
+          GLOBIGNORE=$LEFT_OUT
           "$xs/tools/quiet-prove" "-I$xs/blib/lib" "-I$xs/blib/arch" -Ilib t/*.t
 
       # AUTHOR_TESTING makes a missing Test::CodeAudit, CPAN::Changes or
