@@ -63,9 +63,9 @@ Nobody needs to know any of this, but it was tested anyway.
 depth of about 8,000, with a stack of 8 MB. The pure-Perl version was still
 going at 100,000. Perl starts warning about deep recursion at 100.
 
-=item * A method can use C<last LABEL> to leave a loop in the code that called
-C<dig>. The pure-Perl version lets it, with a handful of "Exiting" warnings. The
-XS version dies with C<Label not found>, which is more than fair.
+=item * A method can improperly use C<last LABEL> to leave a loop in the code
+that called C<dig>. The pure-Perl version lets it, with a handful of "Exiting"
+warnings. The XS version dies with C<Label not found>, which is more than fair.
 
 =back
 
