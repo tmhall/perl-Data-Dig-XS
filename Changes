@@ -1,5 +1,9 @@
 Revision history for Data-Dig-XS
 
+0.012  Not Released
+    [Internal]
+    - DESCRIPTION says how much faster the XS walk is, as measured (#21)
+
 0.011  2026-12-28 (TRIAL RELEASE)
     [Added]
     - First release: Data::Dig's dig and dig_m in XS, several times faster.
