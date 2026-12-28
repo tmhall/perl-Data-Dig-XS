@@ -114,7 +114,9 @@ jobs:
         run: |
           cpanm --notest ExtUtils::MakeMaker
           cpanm --notest --installdeps .
-          cpanm --notest --installdeps "$DATA_DIG"
+          # From inside it, as cpanm takes a Windows path for a module's name
+          cd "$DATA_DIG"
+          cpanm --notest --installdeps .
 
       # Before the tests, which load the compiled XS.xs from blib.  The compiler
       # names the file a warning is about, so those about Perl's headers,
