@@ -3,7 +3,7 @@ package Data::Dig::XS;
 use strict;
 use warnings;
 
-our $VERSION = '0.008';
+our $VERSION = '0.009';
 
 use XSLoader ();
 
@@ -52,6 +52,10 @@ C<dig_m>. With the pure-Perl version in Data::Dig, it gives C<Data::Dig>.
 The XS version leaves the less common kinds of steps, such as an C<AUTOLOAD>
 method, to Data::Dig; see L</DESCRIPTION>. When a walk reaches one, Data::Dig
 takes over the rest of the walk, and C<caller> gives C<Data::Dig> from there on.
+
+When a method dies, a C<$SIG{__DIE__}> handler runs once. With the pure-Perl
+version, or once Data::Dig has taken over the walk, it runs twice, as Data::Dig
+catches the error and throws it again.
 
 =head1 TRIVIA
 

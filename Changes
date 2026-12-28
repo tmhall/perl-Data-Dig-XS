@@ -1,5 +1,9 @@
 Revision history for Data-Dig-XS
 
+0.009  2026-12-28
+    [Internal]
+    - CAVEATS says how often a __DIE__ handler runs when a method dies (#15)
+
 0.008  2026-12-28
     [Internal]
     - CAVEATS says how the XS walk differs from Data::Dig's own (#15)
