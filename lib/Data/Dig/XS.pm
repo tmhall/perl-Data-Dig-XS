@@ -49,6 +49,11 @@ Data::Dig's pure-Perl version for methods, 19 times for hash keys and 25 times
 for array indexes, on Perl 5.44.0 and an Apple M4. The methods were plain
 accessors; the more work a method does, the smaller the gain.
 
+For methods, that is also faster than the guarded chain,
+C<$x && $x-E<gt>a && $x-E<gt>a-E<gt>b>, which calls each method again for every
+step after it: the walk took about three-quarters of the time. For hash keys and
+array indexes, the guarded chain is still faster, by 20 to 30 nanoseconds a walk.
+
 =head1 CAVEATS
 
 In a method that a step calls, C<caller> gives the package that called C<dig> or
