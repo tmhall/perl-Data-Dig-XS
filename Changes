@@ -1,5 +1,10 @@
 Revision history for Data-Dig-XS
 
+0.005  2026-12-28
+    [Fixed]
+    - dig and dig_m index by the number, not the string, of a dualvar copied
+      from a tied variable, before Perl 5.18 (#10)
+
 0.004  2026-12-28
     [Internal]
     - CI runs Data::Dig's tests with the XS walk, on threaded Perls and Windows
