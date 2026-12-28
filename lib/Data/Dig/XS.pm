@@ -3,7 +3,7 @@ package Data::Dig::XS;
 use strict;
 use warnings;
 
-our $VERSION = '0.010';
+our $VERSION = '0.011';
 
 use XSLoader ();
 
@@ -36,8 +36,8 @@ Data::Dig::XS - the walk of Data::Dig in XS, an optional speed-up
 =head1 DESCRIPTION
 
 Data::Dig::XS makes C<dig> and C<dig_m>, the functions of L<Data::Dig>, faster.
-Install it, and load Data::Dig as before: there is nothing in this module to
-call.
+Install it, which needs a C compiler, and load Data::Dig as before: Data::Dig
+loads this module, and there is nothing in it to call.
 
 It takes the common steps in C: a method found on an object, a key of a plain
 hash and an index of a plain array. Data::Dig takes the rest, such as an

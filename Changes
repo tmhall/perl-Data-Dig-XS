@@ -1,45 +1,9 @@
 Revision history for Data-Dig-XS
 
-0.010  2026-12-28
-    [Internal]
-    - xt/benchmark.t passes in CI unless the speed changed (#17)
-
-0.009  2026-12-28
-    [Internal]
-    - CAVEATS says how often a __DIE__ handler runs when a method dies (#15)
-
-0.008  2026-12-28
-    [Internal]
-    - CAVEATS says how the XS walk differs from Data::Dig's own (#15)
-
-0.007  2026-12-28
-    [Internal]
-    - xt times dig and dig_m against the guarded chain (#4)
-
-0.006  2026-12-28
-    [Internal]
-    - CI runs Data::Dig's 60-backend.t on Windows too (#12)
-
-0.005  2026-12-28
-    [Fixed]
-    - dig and dig_m index by the number, not the string, of a dualvar copied
-      from a tied variable, before Perl 5.18 (#10)
-
-0.004  2026-12-28
-    [Internal]
-    - CI runs Data::Dig's tests with the XS walk, on threaded Perls and Windows
-      too, and xt compares random walks with and without it (#3)
-
-0.003  2026-12-27
+0.011  Not Released
     [Added]
-    - dig and dig_m take ordinary steps in C, and hand the rest of a walk over
-      to Data::Dig (#2)
-
-0.002  2026-12-27
+    - First release: Data::Dig's dig and dig_m in XS, several times faster.
+      Data::Dig 0.030 and later uses it when it is installed (#20)
     [Internal]
-    - CI tests every stable Perl from 5.8 to the latest on each push (#6)
-
-0.001  2026-12-27
-    [Internal]
-    - Set up the distribution, the XS build, the issue workflow, lint and CI
-      (#1)
+    - Versions 0.001 to 0.010 were never released; their history is in git
+      and the GitHub issues (#20)
