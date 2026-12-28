@@ -1,8 +1,9 @@
 name: tests
 
 # Each push to a pull request tests every stable Perl from MIN_PERL_VERSION in
-# Makefile.PL to the latest.  The latest also runs the author tests and builds
-# the distribution.
+# Makefile.PL to the latest, a threaded Perl, old and new, and Windows.  Each
+# runs this repository's tests, and Data::Dig's with the XS walk.  The latest on
+# Linux also runs the author tests and builds the distribution.
 
 on:
   pull_request:
@@ -12,29 +13,61 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
 
-    # Billed by wall clock.  Tests mostly wait, so 4 beats 2 vCPUs.  Covers
-    # prove and make disttest.
     env:
+      # Billed by wall clock.  Tests mostly wait, so 4 beats 2 vCPUs.  Covers
+      # prove and make disttest.
       HARNESS_OPTIONS: j4
+      IS_AUTHOR_LEG: ${{ matrix.perl == 'latest' && matrix.platform == 'linux' }}
+
+    # On Windows too
+    defaults:
+      run:
+        shell: bash
 
     # A push cancels the tests of the commit before it.  Every group names
     # the leg, or the legs of one run would cancel each other.
     concurrency:
-      group: tests-pr-${{ github.event.pull_request.number }}-${{ matrix.perl }}
+      group: tests-pr-${{ github.event.pull_request.number }}-${{ matrix.perl }}-${{ matrix.platform }}
       cancel-in-progress: true
 
     strategy:
       # Every Perl reports, so one failure doesn't hide another
       fail-fast: false
       matrix:
+        platform: [linux]
         # MIN_PERL_VERSION in Makefile.PL, every stable release since, and the
         # latest
         perl: ["5.8", "5.10", "5.12", "5.14", "5.16", "5.18", "5.20", "5.22", "5.24", "5.26", "5.28", "5.30", "5.32", "5.34", "5.36", "5.38", "5.40", "5.42", "latest"]
-    name: perl ${{ matrix.perl }}
+        # Each has a platform of its own, so is a leg of its own
+        include:
+          - { perl: "5.8", platform: linux-threaded }
+          - { perl: "latest", platform: linux-threaded }
+          - { perl: "latest", platform: windows }
+    name: perl ${{ matrix.perl }} (${{ matrix.platform }})
     steps:
+      # The files as they are in the tarball
+      - name: Keep Git from changing line endings
+        if: matrix.platform == 'windows'
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@v7
+
+      # Pinned to a commit on its main that hands over to Data::Dig::XS.  To
+      # test with a later one, change the commit
+      - uses: actions/checkout@v7
+        with:
+          repository: tmhall/perl-Data-Dig
+          ref: 7116c0fa1b8f248dad62facd28c6780140d6ed74
+          path: perl-Data-Dig
+
+      # Outside the checkout, where distcheck would list it.  The checkout
+      # action can't put it there itself
+      - name: Move Data::Dig out of the checkout
+        run: |
+          mv perl-Data-Dig "$RUNNER_TEMP/perl-Data-Dig"
+          echo "DATA_DIG=$RUNNER_TEMP/perl-Data-Dig" >> "$GITHUB_ENV"
 
       # A Perl of its own, so nothing is installed or configured as root:
       # cpanm runs Makefile.PL in the checkout, and a MYMETA written by root
@@ -42,57 +75,99 @@ jobs:
       - uses: shogo82148/actions-setup-perl@v1
         with:
           perl-version: ${{ matrix.perl }}
+          multi-thread: ${{ matrix.platform != 'linux' }}
+          distribution: ${{ matrix.platform == 'windows' && 'strawberry' || 'default' }}
+
+      # Git's bash puts its own Perl first.  Each bash step reads the file
+      # BASH_ENV names before it runs.  No newline, as Windows's would end up
+      # in PATH
+      - name: Put Strawberry Perl first in bash
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $perl_dir = Split-Path (Get-Command perl).Source
+          $bash_env = "$env:RUNNER_TEMP\bash_env" -replace '\\', '/'
+          "PATH=`"`$(cygpath -u '$perl_dir'):`$PATH`"" | Out-File -NoNewline -Encoding ascii $bash_env
+          "BASH_ENV=$bash_env" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      # Strawberry Perl's make is gmake
+      - name: Show the Perl, and find its make
+        run: |
+          perl -V
+          echo "PERL_MAKE=$(perl -MConfig -e 'print $Config{make}')" >> "$GITHUB_ENV"
 
       # Test::CodeAudit, for the self-audit in xt, at a pinned version, so a new
       # release can't break CI here unseen.  The audit reads the source, which
       # is the same under every Perl, so only the latest runs it.
       - name: Install Test::CodeAudit
-        if: matrix.perl == 'latest'
+        if: env.IS_AUTHOR_LEG == 'true'
         run: cpanm --notest Test::CodeAudit@0.031
 
       # For xt/changes.t, which checks Changes' categories and version
       - name: Install CPAN::Changes
-        if: matrix.perl == 'latest'
+        if: env.IS_AUTHOR_LEG == 'true'
         run: cpanm --notest CPAN::Changes@0.400002
 
       # MakeMaker before 6.64, as in Perl 5.18 and older, ignores TEST_REQUIRES;
       # upgrade it first
-      - name: Install the prerequisites from Makefile.PL
+      - name: Install the prerequisites from Makefile.PL, and Data::Dig's
         run: |
           cpanm --notest ExtUtils::MakeMaker
           cpanm --notest --installdeps .
+          # From inside it, as cpanm takes a Windows path for a module's name
+          cd "$DATA_DIG"
+          cpanm --notest --installdeps .
 
-      # Before the tests, which load the compiled XS.xs from blib
-      - name: Build the module
+      # Before the tests, which load the compiled XS.xs from blib.  The compiler
+      # names the file a warning is about, so those about Perl's headers,
+      # ppport.h and the C that xsubpp adds, in XS.c, don't count.  Nor does
+      # -Waddress, which gcc reports in XS.xs for a check inside Perl's HvNAME.
+      # xsubpp's own warnings end in "in XS.xs, line 12"
+      - name: Build the module, with no warnings about XS.xs
         run: |
-          perl Makefile.PL
-          make
-
-      # Failures show their diagnostics; a passing run writes nothing to
-      # stderr.  stderr is kept outside the checkout, where distcheck would
-      # list it as not in the MANIFEST.  The latest also runs xt, where
-      # AUTHOR_TESTING makes a missing Test::CodeAudit or CPAN::Changes fail
-      # rather than skip.
-      - name: Run the tests
-        env:
-          AUTHOR_TESTING: ${{ matrix.perl == 'latest' && '1' || '' }}
-          TEST_DIRS: ${{ matrix.perl == 'latest' && 't xt' || 't' }}
-        run: |
-          status=0
-          prove -br $TEST_DIRS 2> "$RUNNER_TEMP/stderr.txt" || status=$?
-          cat "$RUNNER_TEMP/stderr.txt" >&2
-          if [ "$status" -ne 0 ]; then
-              exit "$status"
-          fi
-          if [ -s "$RUNNER_TEMP/stderr.txt" ]; then
-              echo "::error::the tests passed but wrote to stderr"
+          perl Makefile.PL OPTIMIZE="$(perl -MConfig -e 'print $Config{optimize}') -Wall -Wextra -Wno-address"
+          "$PERL_MAKE" 2>&1 | tee "$RUNNER_TEMP/make.out"
+          if grep -E '(^|[ /\\])XS\.xs(:[0-9:]+ warning:|, line [0-9])' "$RUNNER_TEMP/make.out"; then
+              echo "::error::XS.xs compiles with warnings"
               exit 1
           fi
+
+      - name: Run the tests
+        run: tools/quiet-prove -br t
+
+      # Data::Dig dies as it loads if it is told to use the XS walk and can't.
+      # The first command shows which was loaded, and from where.  Absolute
+      # paths, as the tests run in Data::Dig's directory.  On Windows, leaves out
+      # 60-backend.t, which sets a variable to '', and Windows then unsets it.
+      # It tests how Data::Dig chooses a walk, with a stand-in for this module
+      - name: Run Data::Dig's tests with the XS walk
+        env:
+          PERL_DATA_DIG_BACKEND: XS
+          LEFT_OUT: ${{ matrix.platform == 'windows' && 't/60-backend.t' || '' }}
+        run: |
+          xs=$(perl -MCwd -e 'print getcwd')
+          cd "$DATA_DIG"
+          perl "-I$xs/blib/lib" "-I$xs/blib/arch" -Ilib -MConfig -MData::Dig -e '
+              my $backend = Data::Dig->backend;
+              print "Perl $], $Config{archname}, ", ( $Config{useithreads} ? "threaded" : "not threaded" ), "\n";
+              print "Data::Dig $Data::Dig::VERSION uses $backend: Data::Dig::XS $Data::Dig::XS::VERSION from $INC{q{Data/Dig/XS.pm}}\n";
+              die "The backend is $backend, not XS\n" if $backend ne "XS";
+          '
+          GLOBIGNORE=$LEFT_OUT
+          "$xs/tools/quiet-prove" "-I$xs/blib/lib" "-I$xs/blib/arch" -Ilib t/*.t
+
+      # AUTHOR_TESTING makes a missing Test::CodeAudit, CPAN::Changes or
+      # Data::Dig fail rather than skip
+      - name: Run the author tests
+        if: env.IS_AUTHOR_LEG == 'true'
+        env:
+          AUTHOR_TESTING: 1
+        run: tools/quiet-prove -b "-I$DATA_DIG/lib" -r xt
 
       # distcheck lists the differences between the MANIFEST and the files in
       # the checkout, but exits 0 even when there are some
       - name: Check the MANIFEST against the tracked files
-        if: matrix.perl == 'latest'
+        if: env.IS_AUTHOR_LEG == 'true'
         run: |
           make distcheck 2>&1 | tee "$RUNNER_TEMP/distcheck.out"
           if grep -E '^(Not in MANIFEST|No such file):' "$RUNNER_TEMP/distcheck.out"; then
@@ -104,7 +179,7 @@ jobs:
       # there, so a file the build or the tests need but the MANIFEST leaves
       # out fails
       - name: Run the tests from the contents of the tarball
-        if: matrix.perl == 'latest'
+        if: env.IS_AUTHOR_LEG == 'true'
         run: make disttest
 
   # The ruleset requires this one check rather than a check per Perl.  It runs,
