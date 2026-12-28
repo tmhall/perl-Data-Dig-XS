@@ -3,16 +3,16 @@ use warnings;
 
 # How long dig and dig_m take, against the guarded chains they replace, such as
 # $item && $item->next && $item->next->name (#4). A walk and its chain are timed
-# in the same run, so the ratio holds on any machine. prove -v shows the times.
+# in the same run, so the ratio is close on any machine. prove -v shows the times.
 #
 # Data::Dig is never loaded, so nothing here can be its own walk: a step handed
 # over to it would die.
 
 use Test::More tests => 2;
 
-use Benchmark qw(timethese);
 use English qw(-no_match_vars);
-use FindBin ();
+use FindBin     ();
+use Time::HiRes ();
 
 use Data::Dig::XS;
 
@@ -22,15 +22,17 @@ use Local::Item;
 # As v5.44.0; before 5.10, $^V interpolates as characters, not digits
 my $perl_version = sprintf 'v%vd', $PERL_VERSION;
 
-# CPU seconds to run each walk for. Benchmark warns below 0.4
-my $cpu_seconds = 0.5;
+# The subs are timed in turn, this many times, and each one's quickest time counts.
+# Timed once each, whichever ran while CI was busy with xt's other tests looked
+# slow (#17)
+my $rounds = 300;
 
 # A walk of a hash takes about as long as calling the sub that is timed, so
 # each call takes many walks
-my $walks_per_call = 1_000;
+my $walks_per_call = 5_000;
 
-# Mostly for differences between machines. Runs on one machine differ by about
-# 5%, and now and then by 20%
+# Mostly for differences between CPUs, up to 25% among CI's. Runs on one machine
+# differ by about 5%
 my $tolerance = 0.25;
 
 my $item  = Local::Item->new( next => Local::Item->new( next => Local::Item->new( name => 'lamp' ) ) );
@@ -59,18 +61,19 @@ subtest 'each walk finds what its guarded chain does' => sub {
 subtest 'dig(...) and dig_m(...) take as long as expected, against the guarded chain' => sub {
 
     # Each walk's time, as a multiple of its guarded chain's, on the latest
-    # stable Perl, which CI runs xt on. A change that moves it fails, in either
-    # direction: update it when that was the change's aim.
+    # stable Perl, which CI runs xt on: about midway between its CPUs, and an
+    # Apple M4. A change that moves it fails, in either direction: update it when
+    # that was the change's aim.
     my @cases = (
         { steps => 'methods',       function_name => 'dig',   expected_times_as_long => 0.75 },
         { steps => 'methods',       function_name => 'dig_m', expected_times_as_long => 0.75 },
-        { steps => 'hash keys',     function_name => 'dig',   expected_times_as_long => 1.3 },
-        { steps => 'array indexes', function_name => 'dig_m', expected_times_as_long => 1.45 },
+        { steps => 'hash keys',     function_name => 'dig',   expected_times_as_long => 1.2 },
+        { steps => 'array indexes', function_name => 'dig_m', expected_times_as_long => 1.3 },
     );
 
     plan tests => scalar @cases;
 
-    my $results_named = timethese( -$cpu_seconds, \%timed_sub_named, 'none' );
+    my $ns_per_walk_named = quickest_ns_per_walk_named();
 
     note "Perl $perl_version";
 
@@ -79,8 +82,8 @@ subtest 'dig(...) and dig_m(...) take as long as expected, against the guarded c
         my $function_name          = $case->{function_name};
         my $expected_times_as_long = $case->{expected_times_as_long};
 
-        my $walk_ns       = nanoseconds_per_walk( $results_named->{"$steps, $function_name"} );
-        my $guarded_ns    = nanoseconds_per_walk( $results_named->{"$steps, guarded chain"} );
+        my $walk_ns       = $ns_per_walk_named->{"$steps, $function_name"};
+        my $guarded_ns    = $ns_per_walk_named->{"$steps, guarded chain"};
         my $times_as_long = $walk_ns / $guarded_ns;
 
         note sprintf '%-13s  %-5s %4.0f ns  guarded chain %4.0f ns  %.2f times as long',
@@ -175,12 +178,22 @@ sub dig_m_array_indexes {
     return $found;
 }
 
-sub nanoseconds_per_walk {
-    my ($result) = @_;
+sub quickest_ns_per_walk_named {
+    my %quickest_ns_per_walk_named;
 
-    my $nanoseconds_per_walk = 1e9 * $result->cpu_p / ( $result->iters * $walks_per_call );
+    for my $round ( 1 .. $rounds ) {
+        for my $name ( sort keys %timed_sub_named ) {
+            my $started_at = Time::HiRes::time();
+            $timed_sub_named{$name}->();
+            my $ns_per_walk = 1e9 * ( Time::HiRes::time() - $started_at ) / $walks_per_call;
 
-    return $nanoseconds_per_walk;
+            if ( !defined $quickest_ns_per_walk_named{$name} || $ns_per_walk < $quickest_ns_per_walk_named{$name} ) {
+                $quickest_ns_per_walk_named{$name} = $ns_per_walk;
+            }
+        }
+    }
+
+    return \%quickest_ns_per_walk_named;
 }
 
 # Perl's development releases, and blead, have an odd minor version
