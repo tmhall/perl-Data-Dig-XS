@@ -49,8 +49,9 @@ C<@{}>, and throws the errors, so those walks are no faster.
 In a method that a step calls, C<caller> gives the package that called C<dig> or
 C<dig_m>. With the pure-Perl version in Data::Dig, it gives C<Data::Dig>.
 
-Once a walk reaches a step that Data::Dig takes, such as an C<AUTOLOAD> method,
-C<caller> gives C<Data::Dig> for the rest of that walk with the XS version too.
+The XS version leaves the less common kinds of steps, such as an C<AUTOLOAD>
+method, to Data::Dig; see L</DESCRIPTION>. When a walk reaches one, Data::Dig
+takes over the rest of the walk, and C<caller> gives C<Data::Dig> from there on.
 
 A recursive method that calls itself through C<dig> or C<dig_m>, such as a
 C<root> method that returns C<dig( $self, qw(parent root) ) || $self>, crashes
