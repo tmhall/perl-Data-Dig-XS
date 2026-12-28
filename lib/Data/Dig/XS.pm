@@ -46,12 +46,16 @@ C<@{}>, and throws the errors, so those walks are no faster.
 
 =head1 CAVEATS
 
-L<Data::Dig/FASTER WALKS WITH DATA::DIG::XS> lists what a method that a step
-calls can see or do differently with this module.
+In a method that a step calls, C<caller> gives the package that called C<dig> or
+C<dig_m>. With the pure-Perl version in Data::Dig, it gives C<Data::Dig>.
 
-A method that calls C<dig> or C<dig_m>, whose method calls it again, and so on,
-uses the C stack, as Perl's C<sort> and the functions of L<List::Util> do. With
-a stack of 8 MB, Perl crashes at about 8,000 such calls deep.
+Once a walk reaches a step that Data::Dig takes, such as an C<AUTOLOAD> method,
+C<caller> gives C<Data::Dig> for the rest of that walk with the XS version too.
+
+A recursive method that calls itself through C<dig> or C<dig_m>, such as a
+C<root> method that returns C<dig( $self, qw(parent root) ) || $self>, crashes
+Perl at about 8,000 levels deep, with a stack of 8 MB. With the pure-Perl version
+in Data::Dig, it works at 100,000.
 
 =head1 SEE ALSO
 
