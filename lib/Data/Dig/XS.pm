@@ -3,7 +3,7 @@ package Data::Dig::XS;
 use strict;
 use warnings;
 
-our $VERSION = '0.011';
+our $VERSION = '0.012';
 
 use XSLoader ();
 
@@ -43,6 +43,16 @@ It takes the common steps in C: a method found on an object, a key of a plain
 hash and an index of a plain array. Data::Dig takes the rest, such as an
 C<AUTOLOAD> method, a class name, a tied hash or an object that overloads
 C<@{}>, and throws the errors, so those walks are no faster.
+
+Where every step is taken in C, a three-step walk was about 5 times as fast as
+Data::Dig's pure-Perl version for methods, 19 times for hash keys and 25 times
+for array indexes, on Perl 5.44.0 and an Apple M4. The methods were plain
+accessors; the more work a method does, the smaller the gain.
+
+For methods, that is also faster than the guarded chain,
+C<$x && $x-E<gt>a && $x-E<gt>a-E<gt>b>, which calls each method again for every
+step after it: the walk took about three-quarters of the time. For hash keys and
+array indexes, the guarded chain is still faster, by 20 to 30 nanoseconds a walk.
 
 =head1 CAVEATS
 
