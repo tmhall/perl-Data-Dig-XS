@@ -67,6 +67,10 @@ going at 100,000. Perl starts warning about deep recursion at 100.
 that called C<dig>. The pure-Perl version lets it, with a handful of "Exiting"
 warnings. The XS version dies with C<Label not found>, which is more than fair.
 
+=item * When a method dies, a C<$SIG{__DIE__}> handler runs once. With the
+pure-Perl version, or once Data::Dig has taken over the walk, it runs twice, as
+Data::Dig catches the error and throws it again.
+
 =back
 
 =head1 SEE ALSO
