@@ -64,8 +64,9 @@ get_index(pTHX_ SV *step, I32 *index)
             return FALSE;
 
         if (!SvIOK(step)) {
-            /* A dualvar; or could be more than an I32 holds */
-            if (SvNOK(step) || len > 9)
+            /* A dualvar; or could be more than an I32 holds. Before 5.18, a copy
+               of a tied dualvar has only the private flags for its number. */
+            if (SvNIOKp(step) || len > 9)
                 return FALSE;
 
             is_negative = *name == '-';

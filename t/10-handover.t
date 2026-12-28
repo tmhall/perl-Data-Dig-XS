@@ -175,11 +175,11 @@ subtest 'an index that is a dualvar copied from a tied variable' => sub {
     my @cases = (
         {   why               => 'an integer',
             dualvar           => dualvar( 0, '1' ),
-            expected_returned => $is_before_5_18 ? ['one'] : ['zero'],
+            expected_returned => $is_before_5_18 ? [qw(some results)] : ['zero'],
         },
         {   why               => 'not an integer',
             dualvar           => dualvar( 0.5, '1' ),
-            expected_returned => $is_before_5_18 ? ['one'] : [qw(some results)],
+            expected_returned => [qw(some results)],
         },
     );
 
