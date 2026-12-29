@@ -66,9 +66,11 @@ Similarly, a stack trace from C<confess> doesn't show the XS version of C<dig>
 or C<dig_m>. It does show the pure-Perl version, as a few calls inside
 Data::Dig.
 
-The XS version calls methods without an C<eval>. When a method dies, a
-C<$SIG{__DIE__}> handler runs once, as in a direct call. The pure-Perl version
-traps the error with an C<eval> and rethrows it, so the handler runs twice.
+The XS version calls methods without an C<eval>, so when a method dies, a
+C<$SIG{__DIE__}> handler runs once. The pure-Perl version traps the error with
+an C<eval> and rethrows it, so the handler runs twice. That includes the steps
+that the XS version leaves to Data::Dig, such as a call to an C<AUTOLOAD> method
+or a missing one.
 
 When a step itself fails, such as a call to a missing method, the XS version
 leaves it to Data::Dig. So the message is the same in both versions, prefixed
