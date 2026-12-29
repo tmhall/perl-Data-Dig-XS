@@ -66,15 +66,15 @@ Similarly, a stack trace from C<confess> doesn't show the XS version of C<dig>
 or C<dig_m>. It does show the pure-Perl version, as a few calls inside
 Data::Dig.
 
-The XS version looks up a method before calling it, and leaves the step to
-Data::Dig if it finds none. So an error from a call it makes is always the
-method's own, and passes straight through, as in a direct call. The pure-Perl
-version makes the call in an C<eval>, which traps any error, and then rethrows
-it, so a C<$SIG{__DIE__}> handler runs twice.
+The XS version calls methods without an C<eval>. When a method dies, a
+C<$SIG{__DIE__}> handler runs once, as in a direct call. The pure-Perl version
+traps the error with an C<eval> and rethrows it, so the handler runs twice.
 
-The error message is the same either way, unless the method is written in C.
-Then the pure-Perl version prefixes it with the function name and step, such as
-C<dig: step 2, 'name':>.
+When a step itself fails, such as a call to a missing method, the XS version
+leaves it to Data::Dig. So the message is the same in both versions, prefixed
+with the function name and step, such as C<dig: step 2, 'name':>. When a method
+dies, neither version changes its message, with one exception: the pure-Perl
+version adds the prefix if the method is written in C.
 
 =head1 TRIVIA
 
