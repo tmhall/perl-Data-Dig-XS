@@ -67,10 +67,10 @@ or C<dig_m>. It does show the pure-Perl version, as a few calls inside
 Data::Dig.
 
 The XS version calls methods without an C<eval>, so when a method dies, a
-C<$SIG{__DIE__}> handler runs once. The pure-Perl version traps the error with
-an C<eval> and rethrows it, so the handler runs twice. That includes the steps
-that the XS version leaves to Data::Dig, such as a call to an C<AUTOLOAD> method
-or a missing one.
+C<$SIG{__DIE__}> handler runs only once. However, the pure-Perl version traps
+all errors with an C<eval> and rethrows them, so the handler runs twice. That
+includes the steps that the XS version leaves to Data::Dig, such as a call to an
+C<AUTOLOAD> method or a missing one.
 
 When a method written in C dies, the pure-Perl version prefixes its message with
 the function name and step, such as C<dig: step 2, 'name':>, as both versions do
