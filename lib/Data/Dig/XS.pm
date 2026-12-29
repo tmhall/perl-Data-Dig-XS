@@ -72,11 +72,9 @@ an C<eval> and rethrows it, so the handler runs twice. That includes the steps
 that the XS version leaves to Data::Dig, such as a call to an C<AUTOLOAD> method
 or a missing one.
 
-When a step itself fails, such as a call to a missing method, the XS version
-leaves it to Data::Dig. So the message is the same in both versions, prefixed
-with the function name and step, such as C<dig: step 2, 'name':>. When a method
-dies, neither version changes its message, with one exception: the pure-Perl
-version adds the prefix if the method is written in C.
+When a method written in C dies, the pure-Perl version prefixes its message with
+the function name and step, such as C<dig: step 2, 'name':>, as both versions do
+when a step itself fails. The XS version leaves the message as it is.
 
 =head1 TRIVIA
 
