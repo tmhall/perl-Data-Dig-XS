@@ -53,25 +53,28 @@ usual speed.
 
 =head1 CAVEATS
 
-C<caller> skips XS functions. In a method called by the XS version of C<dig> or
-C<dig_m>, it gives the package that called C<dig> or C<dig_m>, as in a direct
-call. In a method called by the pure-Perl version, it gives C<Data::Dig>. That
-includes the steps that the XS version leaves to Data::Dig; see
-L</DESCRIPTION>.
+The XS version of C<dig> and C<dig_m> differs from the pure-Perl version in
+these ways:
 
-Similarly, a stack trace from C<confess> doesn't show the XS version of C<dig>
-or C<dig_m>. It does show the pure-Perl version, as a few calls inside
-Data::Dig.
+=over 4
 
-The XS version calls methods without an C<eval>, so when a method dies, a
-C<$SIG{__DIE__}> handler runs only once. However, the pure-Perl version traps
-all errors with an C<eval> and rethrows them, so the handler runs twice. That
-includes the steps that the XS version leaves to Data::Dig, such as a call to an
-C<AUTOLOAD> method or a missing one.
+=item * In a method that a step calls, C<caller> gives the package that called
+C<dig> or C<dig_m>, as in a direct call. Pure Perl gives C<Data::Dig>.
 
-When a method written in C dies, the pure-Perl version prefixes its message with
-the function name and step, such as C<dig: step 2, 'name':>, as both versions do
-when a step itself fails. The XS version leaves the message as it is.
+=item * A stack trace from C<confess> doesn't show C<dig> or C<dig_m>. Pure Perl
+shows a few calls inside Data::Dig.
+
+=item * When a method dies, a C<$SIG{__DIE__}> handler runs once. Pure Perl runs
+it twice.
+
+=item * When a method written in C dies, its message is left as it is. Pure Perl
+prefixes it with the function name and step, such as C<dig: step 2, 'name':>.
+
+=back
+
+When Data::Dig takes the rest of a walk, as L</DESCRIPTION> says, the walk
+behaves as in pure Perl from there on. A call to a missing method is one of
+those steps.
 
 =head1 TRIVIA
 
