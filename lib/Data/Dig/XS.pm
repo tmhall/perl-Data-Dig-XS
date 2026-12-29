@@ -82,6 +82,9 @@ Nobody needs to know any of this, but it was tested anyway.
 
 =over 4
 
+=item * C<caller> skips every XS function, not just these. That is why
+C<caller>, and a stack trace from C<confess>, don't show C<dig> or C<dig_m>.
+
 =item * A method that calls itself through C<dig> crashes Perl at a recursion
 depth of about 8,000, with a stack of 8 MB. The pure-Perl version was still
 going at 100,000. Perl starts warning about deep recursion at 100.
