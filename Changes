@@ -1,5 +1,14 @@
 Revision history for Data-Dig-XS
 
+0.013  Not Released
+    [Changed]
+    - The POD says how errors from methods differ from the pure-Perl version,
+      and why (#32)
+    - The POD says that a walk is no faster from the first step left to
+      Data::Dig on, and that keys stored as UTF-8 are such steps (#32)
+    - The POD has clearer wording and links to how to turn this module off
+      (#32)
+
 0.012  2026-12-28
     [Changed]
     - Promoting 0.011 trial to a full release (#27).
