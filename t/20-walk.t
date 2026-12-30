@@ -117,7 +117,9 @@ subtest 'a method that is a constant' => sub {
 subtest 'a long walk' => sub {
     plan tests => 3;
 
-    my $step_count = 5_000;
+    # Not thousands: Perl frees nested data by recursion, and can run out of C
+    # stack, above all on Windows (#50)
+    my $step_count = 100;
 
     my $data = 'the end';
     for ( 1 .. $step_count ) {
@@ -142,9 +144,9 @@ subtest 'a deeply nested walk' => sub {
         my $function = Data::Dig::XS->can($function_name);
 
         # Each call walks from inside a method of the one before it
-        my $item = Local::Item->new( levels_left => 500, function => $function );
+        my $item = Local::Item->new( levels_left => 100, function => $function );
 
-        is( $function->( $item, qw(itself nested_walk) ), 'the bottom', "$function_name, 500 deep" );
+        is( $function->( $item, qw(itself nested_walk) ), 'the bottom', "$function_name, 100 deep" );
     }
 };
 
