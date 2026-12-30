@@ -25,5 +25,6 @@ XS.xs
 xt/benchmark.t
 xt/changes.t
 xt/memory.t
+xt/pod-claims.t
 xt/random-walks.t
 xt/self-audit.t
