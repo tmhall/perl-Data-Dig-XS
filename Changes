@@ -1,5 +1,10 @@
 Revision history for Data-Dig-XS
 
+0.902  Not Released
+    [Internal]
+    - Remove the Makefile.PL code that kept lib/.perlcrc from being installed
+      (#57)
+
 0.901  2026-12-31
     [Fixed]
     - The tests no longer need a large C stack, which some Windows Perls lack
