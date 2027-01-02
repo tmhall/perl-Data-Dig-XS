@@ -3,7 +3,7 @@ package Data::Dig::XS;
 use strict;
 use warnings;
 
-our $VERSION = '0.901';
+our $VERSION = '0.902';
 
 use XSLoader ();
 
